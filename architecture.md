@@ -83,7 +83,7 @@ Command failures surface as an editor error message and are logged to the "Async
 ## Verification boundaries
 
 - **Unit tests** (`test/unit/`, Vitest) cover every module that does not import `vscode`: validation, paths, store, matching, walking, hashing, pair status, planning, git status parsing, and guarded apply.
-- **Integration tests** (`test/integration/`, Mocha inside `@vscode/test-electron`) cover the commands end to end on temporary git repos: pair selection, diff opening, copy, delete, swap, migration preview, apply, and the hash guard.
+- **Integration tests** (`test/integration/`, Mocha inside `@vscode/test-electron`) cover the commands end to end on temporary git repos: registry open and add commands, pair selection, diff opening, copy, delete, swap, migration preview, apply, and the hash guard.
 - **CI** (`.github/workflows/ci.yml`) is the only build authority. It runs lint, type-check, unit tests, the bundle, integration tests, and VSIX packaging on Windows.
 
 ## Blueprints
