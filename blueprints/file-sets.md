@@ -7,9 +7,9 @@ Turn a workflow's include and exclude patterns into the exact list of files in a
 
 ## Current verified status
 
-**Status:** Planned
+**Status:** Implemented
 
-The implementation and unit tests exist; this status changes once CI verifies them.
+Verified in CI by the `test/unit/fileset-*.test.ts` suites, and indirectly by the Compare and Migration integration tests.
 
 ## Architecture dependencies
 
@@ -54,11 +54,11 @@ None
 
 ## Acceptance or verification criteria
 
-- [ ] Include and exclude patterns select dot files, honor excludes, and ignore `.git`, `node_modules`, and `.async-tmp` files.
-- [ ] Only the static bases of include patterns are walked.
-- [ ] Hashes are SHA-256 of raw bytes.
-- [ ] Pair status reports modified, left-only, right-only, and identical entries in sorted order.
-- [ ] Path conversion rejects escaping paths.
+- [x] Include and exclude patterns select dot files, honor excludes, and ignore `.git`, `node_modules`, and `.async-tmp` files.
+- [x] Only the static bases of include patterns are walked.
+- [x] Hashes are SHA-256 of raw bytes.
+- [x] Pair status reports modified, left-only, right-only, and identical entries in sorted order.
+- [x] Path conversion rejects escaping paths.
 
 ## Remaining gaps and unknowns
 

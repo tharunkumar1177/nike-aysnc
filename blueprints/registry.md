@@ -7,9 +7,9 @@ Keep the single per-user list of repos and workflows: find it, load and validate
 
 ## Current verified status
 
-**Status:** Planned
+**Status:** Implemented
 
-The implementation and unit tests exist; this status changes once CI verifies them.
+Verified in CI by the unit tests for location, validation, mutation, and the store, and by `test/integration/registry.test.ts` for the open, add-repo, and add-workflow commands. The interactive prompts (folder picker, input boxes, quick picks) are not covered by automated tests.
 
 ## Architecture dependencies
 
@@ -59,16 +59,18 @@ None
 - `src/registry/commands.ts` — open registry, add repo, add workflow
 - `schemas/registry.schema.json` — JSON Schema contributed through `jsonValidation`
 - `test/unit/registry-validate.test.ts`, `test/unit/registry-store.test.ts`, `test/unit/registry-paths.test.ts`, `test/unit/registry-mutate.test.ts`
+- `test/integration/registry.test.ts` — open registry, add repo, add workflow, and rejection of invalid changes
 
 ## Acceptance or verification criteria
 
-- [ ] The path resolves to `%APPDATA%\Async\registry.json` on Windows and to the XDG or `~/.config` location elsewhere.
-- [ ] A missing file loads as an empty registry; invalid JSON, invalid structure, and missing folders load as errors.
-- [ ] Duplicate ids, a master outside its workflow, a repo in two workflows, duplicate or nested paths, and bad patterns are rejected.
-- [ ] Saving replaces the file atomically and never writes an invalid registry.
-- [ ] Add Repo and Add Workflow work interactively and with programmatic arguments.
+- [x] The path resolves to `%APPDATA%\Async\registry.json` on Windows and to the XDG or `~/.config` location elsewhere.
+- [x] A missing file loads as an empty registry; invalid JSON, invalid structure, and missing folders load as errors.
+- [x] Duplicate ids, a master outside its workflow, a repo in two workflows, duplicate or nested paths, and bad patterns are rejected.
+- [x] Saving replaces the file atomically and never writes an invalid registry.
+- [x] Add Repo and Add Workflow work with programmatic arguments and reject changes that break a rule.
 
 ## Remaining gaps and unknowns
 
+- The interactive prompts of Add Repo and Add Workflow are verified only by manual use.
 - No command removes a repo or workflow or moves a repo between workflows; these are hand edits.
 - The JSON Schema cannot express cross-reference rules (master membership, one workflow per repo); only the validator enforces them.

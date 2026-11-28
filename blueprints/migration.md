@@ -7,9 +7,9 @@ For one workflow, compare the master with every other member repo, show a per-ta
 
 ## Current verified status
 
-**Status:** Planned
+**Status:** Implemented
 
-The implementation, unit tests, and integration tests exist; this status changes once CI verifies them.
+Verified in CI by the `test/unit/migrate-*.test.ts` suites and `test/integration/migrate.test.ts`. Checkbox clicks, the open-change diff, and the uncommitted-changes dialog are not covered by automated tests.
 
 ## Architecture dependencies
 
@@ -61,10 +61,10 @@ Creates and updates start ticked; deletions start unticked. Before applying, Asy
 
 ## Acceptance or verification criteria
 
-- [ ] The plan lists creates, updates, and deletes per target, with deletions unticked.
-- [ ] Uncommitted changes in the file set are detected; changes outside it are ignored.
-- [ ] Apply writes ticked creates and updates, deletes ticked deletions, and skips files whose hash changed since the preview.
-- [ ] The summary reports written, deleted, skipped, and failed files per target.
+- [x] The plan lists creates, updates, and deletes per target, with deletions unticked.
+- [x] Uncommitted changes in the file set are detected; changes outside it are ignored.
+- [x] Apply writes ticked creates and updates, deletes ticked deletions, and skips files whose hash changed since the preview.
+- [x] The summary reports written, deleted, skipped, and failed files per target.
 
 ## Remaining gaps and unknowns
 

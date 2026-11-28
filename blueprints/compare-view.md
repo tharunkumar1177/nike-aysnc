@@ -7,9 +7,9 @@ Let the user pick a workflow and two of its repos, see which harness files diffe
 
 ## Current verified status
 
-**Status:** Planned
+**Status:** Implemented
 
-The implementation and integration tests exist; this status changes once CI verifies them.
+Verified in CI by `test/integration/compare.test.ts` in VS Code stable on Windows. The interactive pair picker and the confirmation dialogs are not covered by automated tests, and Cursor itself is not tested.
 
 ## Architecture dependencies
 
@@ -66,10 +66,10 @@ Each workflow keeps its own pair for the session. The picker lists the master la
 
 ## Acceptance or verification criteria
 
-- [ ] Selecting a pair lists modified and one-sided files and hides identical and excluded files.
-- [ ] Opening a file shows a diff of the two real files; a one-sided file diffs against the empty document.
-- [ ] Swap flips sides; copy and delete update disk and the tree.
-- [ ] Changes on disk refresh the tree.
+- [x] Selecting a pair lists modified and one-sided files and hides identical and excluded files.
+- [x] Opening a file shows a diff of the two real files; a one-sided file diffs against the empty document.
+- [x] Swap flips sides; copy and delete update disk and the tree.
+- [x] Changes on disk refresh the tree.
 
 ## Remaining gaps and unknowns
 

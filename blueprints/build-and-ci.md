@@ -7,9 +7,9 @@ Produce a verified VSIX from every work-branch push using GitHub Actions on Wind
 
 ## Current verified status
 
-**Status:** Planned
+**Status:** Implemented
 
-The workflow and configuration exist; this status changes once a CI run completes green.
+A work-branch push ran every step green on `windows-latest` and uploaded the VSIX artifact. The manual `all_os` run on `main` has not been exercised.
 
 ## Architecture dependencies
 
@@ -64,9 +64,10 @@ None
 
 ## Acceptance or verification criteria
 
-- [ ] A work-branch push runs every step on Windows and uploads `async-harness.vsix`.
-- [ ] No job runs on pushes to `main`.
+- [x] A work-branch push runs every step on Windows and uploads `async-harness.vsix`.
+- [x] No job runs on pushes to `main` (`branches-ignore: main` in `.github/workflows/ci.yml`).
 
 ## Remaining gaps and unknowns
 
+- The macOS and Linux jobs of a manual `all_os` run have not run yet.
 - Without a lockfile, dependency versions can drift within their semver ranges between runs.
