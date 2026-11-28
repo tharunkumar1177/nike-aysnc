@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="300" viewBox="0 0 980 300" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13">
+  <!-- Async component flow: registry to file-set scan to compare, master working tree, migration preview, and target repos. -->
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#444"/>
+    </marker>
+  </defs>
+  <rect width="980" height="300" fill="#ffffff"/>
+  <g stroke="#444" stroke-width="1.4" fill="#f3f6fb">
+    <rect x="20" y="40" width="150" height="60" rx="8"/>
+    <rect x="210" y="40" width="150" height="60" rx="8"/>
+    <rect x="400" y="40" width="150" height="60" rx="8"/>
+    <rect x="590" y="40" width="160" height="60" rx="8"/>
+    <rect x="590" y="190" width="160" height="60" rx="8"/>
+    <rect x="800" y="190" width="160" height="60" rx="8"/>
+  </g>
+  <g text-anchor="middle" fill="#111">
+    <text x="95" y="66" font-weight="600">Registry</text>
+    <text x="95" y="84">registry.json (per user)</text>
+    <text x="285" y="66" font-weight="600">File sets</text>
+    <text x="285" y="84">match, walk, SHA-256</text>
+    <text x="475" y="66" font-weight="600">Compare</text>
+    <text x="475" y="84">any two repos, editor diff</text>
+    <text x="670" y="66" font-weight="600">Master repo</text>
+    <text x="670" y="84">working tree (git)</text>
+    <text x="670" y="216" font-weight="600">Migration preview</text>
+    <text x="670" y="234">per target, ticked changes</text>
+    <text x="880" y="216" font-weight="600">Other repos</text>
+    <text x="880" y="234">in the workflow</text>
+  </g>
+  <g stroke="#444" stroke-width="1.4" fill="none" marker-end="url(#arrow)">
+    <path d="M170 70H206"/>
+    <path d="M360 70H396"/>
+    <path d="M550 70H586"/>
+    <path d="M670 100V186"/>
+    <path d="M750 220H796"/>
+  </g>
+  <g fill="#555" font-size="12" text-anchor="middle">
+    <text x="568" y="58">accept blocks</text>
+    <text x="712" y="150">plan</text>
+    <text x="773" y="208">guarded writes</text>
+  </g>
+</svg>

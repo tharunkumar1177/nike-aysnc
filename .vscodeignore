@@ -1,0 +1,7 @@
+# Package only the bundle, the manifest, the schema, the icon, and the README into the VSIX.
+**
+!dist/extension.js
+!package.json
+!README.md
+!schemas/**
+!media/**

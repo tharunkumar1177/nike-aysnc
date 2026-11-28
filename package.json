@@ -1,0 +1,298 @@
+{
+  "name": "async-harness",
+  "displayName": "Async",
+  "description": "Compare, collect, and migrate agent harness files across repos, one workflow at a time.",
+  "version": "0.1.0",
+  "publisher": "async-harness",
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "agents",
+    "harness",
+    "diff",
+    "migration",
+    "multi-repo"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "async-harness",
+          "title": "Async",
+          "icon": "media/async.svg"
+        }
+      ]
+    },
+    "views": {
+      "async-harness": [
+        {
+          "id": "async-harness.compare",
+          "name": "Compare"
+        },
+        {
+          "id": "async-harness.migrate",
+          "name": "Migration"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "async-harness.compare",
+        "contents": "Async compares the agent harness files of two repos in a workflow.\n[Add Repo](command:async-harness.addRepo)\n[Add Workflow](command:async-harness.addWorkflow)\n[Open Registry](command:async-harness.openRegistry)"
+      },
+      {
+        "view": "async-harness.migrate",
+        "contents": "Preview how the master repo's harness files would change every other repo in a workflow.\n[Preview Migration](command:async-harness.migrate.plan)"
+      }
+    ],
+    "commands": [
+      {
+        "command": "async-harness.openRegistry",
+        "title": "Open Registry",
+        "category": "Async",
+        "icon": "$(json)"
+      },
+      {
+        "command": "async-harness.addRepo",
+        "title": "Add Repo",
+        "category": "Async",
+        "icon": "$(repo)"
+      },
+      {
+        "command": "async-harness.addWorkflow",
+        "title": "Add Workflow",
+        "category": "Async",
+        "icon": "$(list-tree)"
+      },
+      {
+        "command": "async-harness.compare.refresh",
+        "title": "Refresh Compare",
+        "category": "Async",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "async-harness.compare.selectPair",
+        "title": "Choose Repos to Compare",
+        "category": "Async",
+        "icon": "$(arrow-both)"
+      },
+      {
+        "command": "async-harness.compare.swapSides",
+        "title": "Swap Sides",
+        "category": "Async",
+        "icon": "$(arrow-swap)"
+      },
+      {
+        "command": "async-harness.compare.openDiff",
+        "title": "Open Diff",
+        "category": "Async"
+      },
+      {
+        "command": "async-harness.compare.copyToRight",
+        "title": "Copy File to Right Side",
+        "category": "Async",
+        "icon": "$(arrow-right)"
+      },
+      {
+        "command": "async-harness.compare.copyToLeft",
+        "title": "Copy File to Left Side",
+        "category": "Async",
+        "icon": "$(arrow-left)"
+      },
+      {
+        "command": "async-harness.compare.deleteLeft",
+        "title": "Delete File from Left Side",
+        "category": "Async"
+      },
+      {
+        "command": "async-harness.compare.deleteRight",
+        "title": "Delete File from Right Side",
+        "category": "Async"
+      },
+      {
+        "command": "async-harness.migrate.plan",
+        "title": "Preview Migration",
+        "category": "Async",
+        "icon": "$(git-compare)"
+      },
+      {
+        "command": "async-harness.migrate.apply",
+        "title": "Apply Migration",
+        "category": "Async",
+        "icon": "$(check-all)"
+      },
+      {
+        "command": "async-harness.migrate.clear",
+        "title": "Clear Migration Preview",
+        "category": "Async",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "async-harness.migrate.openChange",
+        "title": "Open Change Diff",
+        "category": "Async"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "async-harness.compare.openDiff",
+          "when": "false"
+        },
+        {
+          "command": "async-harness.compare.copyToRight",
+          "when": "false"
+        },
+        {
+          "command": "async-harness.compare.copyToLeft",
+          "when": "false"
+        },
+        {
+          "command": "async-harness.compare.deleteLeft",
+          "when": "false"
+        },
+        {
+          "command": "async-harness.compare.deleteRight",
+          "when": "false"
+        },
+        {
+          "command": "async-harness.migrate.openChange",
+          "when": "false"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "async-harness.compare.selectPair",
+          "when": "view == async-harness.compare",
+          "group": "navigation@1"
+        },
+        {
+          "command": "async-harness.compare.refresh",
+          "when": "view == async-harness.compare",
+          "group": "navigation@2"
+        },
+        {
+          "command": "async-harness.addRepo",
+          "when": "view == async-harness.compare",
+          "group": "registry@1"
+        },
+        {
+          "command": "async-harness.addWorkflow",
+          "when": "view == async-harness.compare",
+          "group": "registry@2"
+        },
+        {
+          "command": "async-harness.openRegistry",
+          "when": "view == async-harness.compare",
+          "group": "registry@3"
+        },
+        {
+          "command": "async-harness.migrate.plan",
+          "when": "view == async-harness.migrate",
+          "group": "navigation@1"
+        },
+        {
+          "command": "async-harness.migrate.apply",
+          "when": "view == async-harness.migrate",
+          "group": "navigation@2"
+        },
+        {
+          "command": "async-harness.migrate.clear",
+          "when": "view == async-harness.migrate",
+          "group": "navigation@3"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "async-harness.compare.selectPair",
+          "when": "view == async-harness.compare && viewItem =~ /^asyncWorkflow/",
+          "group": "inline@1"
+        },
+        {
+          "command": "async-harness.compare.swapSides",
+          "when": "view == async-harness.compare && viewItem == asyncWorkflow.paired",
+          "group": "inline@2"
+        },
+        {
+          "command": "async-harness.migrate.plan",
+          "when": "view == async-harness.compare && viewItem =~ /^asyncWorkflow/",
+          "group": "migrate@1"
+        },
+        {
+          "command": "async-harness.compare.copyToRight",
+          "when": "view == async-harness.compare && viewItem =~ /^asyncFile\\.(modified|leftOnly)$/",
+          "group": "inline@1"
+        },
+        {
+          "command": "async-harness.compare.copyToLeft",
+          "when": "view == async-harness.compare && viewItem =~ /^asyncFile\\.(modified|rightOnly)$/",
+          "group": "inline@2"
+        },
+        {
+          "command": "async-harness.compare.copyToRight",
+          "when": "view == async-harness.compare && viewItem =~ /^asyncFile\\.(modified|leftOnly)$/",
+          "group": "copy@1"
+        },
+        {
+          "command": "async-harness.compare.copyToLeft",
+          "when": "view == async-harness.compare && viewItem =~ /^asyncFile\\.(modified|rightOnly)$/",
+          "group": "copy@2"
+        },
+        {
+          "command": "async-harness.compare.deleteLeft",
+          "when": "view == async-harness.compare && viewItem =~ /^asyncFile\\.(modified|leftOnly)$/",
+          "group": "delete@1"
+        },
+        {
+          "command": "async-harness.compare.deleteRight",
+          "when": "view == async-harness.compare && viewItem =~ /^asyncFile\\.(modified|rightOnly)$/",
+          "group": "delete@2"
+        }
+      ]
+    },
+    "jsonValidation": [
+      {
+        "fileMatch": [
+          "**/Async/registry.json",
+          "**/async/registry.json"
+        ],
+        "url": "./schemas/registry.schema.json"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node esbuild.mjs --production",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test:unit": "vitest run",
+    "compile:integration": "tsc -p tsconfig.integration.json",
+    "test:integration": "node out/test/integration/runTest.js",
+    "package": "vsce package --no-dependencies --skip-license --allow-missing-repository --out async-harness.vsix"
+  },
+  "dependencies": {
+    "picomatch": "^4.0.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.15.0",
+    "@types/mocha": "^10.0.9",
+    "@types/node": "^20.17.0",
+    "@types/picomatch": "^3.0.1",
+    "@types/vscode": "~1.90.0",
+    "@vscode/test-electron": "^2.4.1",
+    "@vscode/vsce": "^3.2.1",
+    "esbuild": "^0.24.0",
+    "eslint": "^9.15.0",
+    "mocha": "^10.8.2",
+    "typescript": "~5.7.2",
+    "typescript-eslint": "^8.15.0",
+    "vitest": "^2.1.5"
+  }
+}

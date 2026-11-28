@@ -1,5 +1,7 @@
 # Agent Instructions
 
+This repo is Async, a Cursor and VS Code extension (TypeScript, bundled with esbuild) that compares, collects, and migrates agent harness files across repos. Shared contracts are in [`architecture.md`](architecture.md).
+
 
 ## Guardrails
 
@@ -21,6 +23,7 @@
 
 ### Documentation
 - Manage context with the `blueprints` skill.
+- For feature or architecture work, read [`blueprints/README.md`](blueprints/README.md) first, load the one primary blueprint that matches the task and only the `architecture.md` headings it links, then inspect the listed code and tests. For a shared-contract change, read all of `architecture.md` and every blueprint the manifest links to the changed heading.
 - Never use GitHub Actions run IDs as verification status in blueprints.
 - Store diagrams in `assets/diagrams/` and wireframes in `assets/wireframes/`.
 - Keep SVG files ASCII-only. Write non-ASCII characters as numeric entities (`&#215;` for `×`), because a byte that isn't valid UTF-8 stops the file from rendering.
