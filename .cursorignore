@@ -7,3 +7,6 @@ prompts.log
 
 **/orchestrator.md
 agent-configs.md
+
+
+.cursor/commands/**.md
