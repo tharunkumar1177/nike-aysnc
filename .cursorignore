@@ -1,0 +1,12 @@
+hooks.json
+
+
+prompts.md
+prompts.log
+
+
+**/orchestrator.md
+agent-configs.md
+
+
+.cursor/commands/**.md

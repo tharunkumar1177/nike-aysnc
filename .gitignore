@@ -1,0 +1,6 @@
+# Build output, dependencies, and editor test downloads.
+node_modules/
+dist/
+out/
+.vscode-test/
+*.vsix

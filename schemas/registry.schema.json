@@ -1,0 +1,84 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://async-harness.local/schemas/registry.schema.json",
+  "$comment": "JSON Schema for the per-user Async registry. The extension's validator also enforces cross-references: master membership, one workflow per repo, and distinct, non-nested repo folders.",
+  "title": "Async registry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "repos", "workflows"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "description": "Registry format version.",
+      "const": 1
+    },
+    "repos": {
+      "description": "Registered repo folders.",
+      "type": "array",
+      "items": { "$ref": "#/definitions/repo" }
+    },
+    "workflows": {
+      "description": "Workflows. Each repo belongs to at most one workflow.",
+      "type": "array",
+      "items": { "$ref": "#/definitions/workflow" }
+    }
+  },
+  "definitions": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$",
+      "description": "Lowercase letters, digits, '.', '_', or '-', starting with a letter or digit."
+    },
+    "pattern": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?![!/])(?![a-zA-Z]:)(?!.*\\\\)(?!(.*/)?\\.\\.(/|$)).*$",
+      "description": "Glob relative to the repo folder, using forward slashes. Use '.cursor/**' to select a folder's contents."
+    },
+    "repo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "path"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "label": { "type": "string", "minLength": 1, "description": "Display label." },
+        "path": { "type": "string", "minLength": 1, "description": "Absolute folder path." }
+      }
+    },
+    "workflow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "include", "repos", "master"],
+      "properties": {
+        "id": { "$ref": "#/definitions/id" },
+        "label": { "type": "string", "minLength": 1, "description": "Display label." },
+        "include": {
+          "description": "Patterns that select the harness files.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/pattern" },
+          "default": [".cursor/**", "AGENTS.md"]
+        },
+        "exclude": {
+          "description": "Patterns removed from the include set. Excluded files are never listed, compared, or written.",
+          "type": "array",
+          "items": { "$ref": "#/definitions/pattern" },
+          "default": [".cursor/plans/**"]
+        },
+        "repos": {
+          "description": "Member repo ids.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/definitions/id" }
+        },
+        "master": {
+          "$ref": "#/definitions/id",
+          "description": "Member repo whose files are migrated to the others."
+        }
+      }
+    }
+  }
+}
