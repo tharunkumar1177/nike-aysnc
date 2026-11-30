@@ -53,3 +53,12 @@ Open the **Async** view in the activity bar. Each workflow has a **Choose Repos 
 Run **Preview Migration** on a workflow. The **Migration** view lists, for each target repo, the files to create, update, or delete. Creates and updates start ticked; deletions start unticked. Click an entry to see its diff.
 
 **Apply Migration** warns when a target has uncommitted changes in the workflow's files, so git stays your undo. Each write re-checks the target file's SHA-256 against the preview and skips the file if it changed. Files are written to a temporary file and renamed into place. A summary reports what was written, deleted, skipped, and failed for each target.
+
+## Reporting a freeze or crash
+
+Async logs to the **Async** output channel. At the default Info level it records only errors, migration summaries, and operations that take longer than a second, so it costs almost nothing.
+
+1. Run **Developer: Set Log Level...**, choose **Async**, then **Trace**. Async now logs every operation's duration and checks the extension host for event-loop stalls every 5 seconds. A stall of 250 ms or more is logged with the Async operations that were running, or "no Async operation was running".
+2. Reproduce the freeze.
+3. Run **Async: Show Diagnostics**. It writes a report to the Async log: watched folders, file-event counts, recent and slowest operations, the worst stall, and memory. Choose **Open Log Folder** and attach `Async.log`.
+4. Set the level back to **Info**.

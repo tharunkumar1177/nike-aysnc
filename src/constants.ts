@@ -19,7 +19,8 @@ export const COMMANDS = {
   migratePlan: 'async-harness.migrate.plan',
   migrateApply: 'async-harness.migrate.apply',
   migrateClear: 'async-harness.migrate.clear',
-  migrateOpenChange: 'async-harness.migrate.openChange'
+  migrateOpenChange: 'async-harness.migrate.openChange',
+  showDiagnostics: 'async-harness.diagnostics.show'
 } as const;
 
 /** Tree view ids contributed in package.json. */
@@ -31,5 +32,5 @@ export const VIEWS = {
 /** URI scheme of the read-only empty document shown when a file exists on only one side. */
 export const EMPTY_DOCUMENT_SCHEME = 'async-harness-empty';
 
-/** Name of the output channel that records registry problems and migration summaries. */
+/** Name of the output channel that records registry problems, migration summaries, and diagnostics. */
 export const OUTPUT_CHANNEL_NAME = 'Async';

@@ -34,7 +34,7 @@ The store writes with `writeFileAtomic` and serializes with two-space indentatio
 
 ### Error visibility
 
-Load returns a list of errors instead of throwing. The Compare view shows them as items, and commands that need a valid registry fail with the first error and offer to open the file.
+Load returns a list of errors instead of throwing. The Compare view shows them as items, and commands that need a valid registry fail with the first error and offer to open the file. Every reload is timed as `registry.reload`, and the registry file watcher's callback is guarded as `registry.watch`.
 
 ## Related blueprints
 

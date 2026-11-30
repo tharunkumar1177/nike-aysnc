@@ -1,45 +1,82 @@
 /**
- * Watches the repos of every selected pair and refreshes a workflow's comparison when a file in
- * its file set changes on disk.
+ * Watches the file-set roots of every selected pair and refreshes a workflow's comparison when a
+ * file in its file set changes on disk. Only the walk roots are watched, so churn elsewhere in a
+ * repo (`.git`, `node_modules`, build output) never reaches the extension host.
  */
 import * as vscode from 'vscode';
-import type { FileSetMatcher } from '../fileset/match';
+import { guard } from '../diagnostics/guard';
+import type { DiagnosticsLog } from '../diagnostics/logger';
+import type { OperationTimer } from '../diagnostics/timing';
+import { mergeWalkRoots, type FileSetMatcher, type WalkRoot } from '../fileset/match';
 import { toRelativePath } from '../fileset/paths';
 import { pathKey } from '../registry/validate';
 import type { CompareModel } from './compareModel';
+import { watchSpecs, type WatchSpec } from './watchSpecs';
 
 /** Delay that groups bursts of file events into one refresh. */
 const REFRESH_DEBOUNCE_MS = 300;
 
-/** One file system watcher per watched repo folder. */
-interface RepoWatch {
-  readonly root: string;
-  readonly disposable: vscode.Disposable;
+/** Counters that show how much file activity the watchers see. */
+export interface WatcherStats {
+  /** Watchers currently active. */
+  readonly watched: readonly WatchSpec[];
+  /** File events received in this session. */
+  readonly eventsReceived: number;
+  /** Refreshes the events caused. */
+  readonly refreshes: number;
 }
 
 /** Keeps file system watchers in step with the selected pairs. */
 export class CompareWatcher implements vscode.Disposable {
-  private readonly watches = new Map<string, RepoWatch>();
+  private readonly watches = new Map<string, { readonly spec: WatchSpec; readonly disposable: vscode.Disposable }>();
   private readonly pending = new Set<string>();
   private readonly subscription: vscode.Disposable;
   private timer: NodeJS.Timeout | undefined;
+  private eventsSinceFlush = 0;
+  private eventsReceived = 0;
+  private refreshes = 0;
 
   /**
    * @param model Compare session state.
+   * @param log Logger for handler failures and event counts.
+   * @param operations Operation timer for refreshes.
    */
-  constructor(private readonly model: CompareModel) {
-    this.subscription = model.onDidChangePairs(() => this.sync());
+  constructor(
+    private readonly model: CompareModel,
+    private readonly log: DiagnosticsLog,
+    private readonly operations: OperationTimer
+  ) {
+    this.subscription = model.onDidChangePairs(guard(log, 'compare.watcherSync', () => this.sync()));
     this.sync();
   }
 
+  /** Active watchers and event counters. */
+  get stats(): WatcherStats {
+    return {
+      watched: [...this.watches.values()].map((watch) => watch.spec),
+      eventsReceived: this.eventsReceived,
+      refreshes: this.refreshes
+    };
+  }
+
   /**
-   * Starts watchers for newly paired repos and stops watchers for repos no longer in a pair.
+   * Starts watchers for the walk roots of newly paired repos and stops watchers that no pair needs.
    */
   sync(): void {
-    const wanted = new Map<string, string>();
-    for (const { pair } of this.model.pairedWorkflows()) {
+    const rootsByRepo = new Map<string, { repoRoot: string; roots: WalkRoot[] }>();
+    for (const { workflow, pair } of this.model.pairedWorkflows()) {
+      const roots = this.model.matcherFor(workflow).roots;
       for (const repo of [pair.left, pair.right]) {
-        wanted.set(pathKey(repo.path), repo.path);
+        const key = pathKey(repo.path);
+        const entry = rootsByRepo.get(key) ?? { repoRoot: repo.path, roots: [] };
+        entry.roots.push(...roots);
+        rootsByRepo.set(key, entry);
+      }
+    }
+    const wanted = new Map<string, WatchSpec>();
+    for (const { repoRoot, roots } of rootsByRepo.values()) {
+      for (const spec of watchSpecs(repoRoot, mergeWalkRoots(roots))) {
+        wanted.set(`${pathKey(spec.base)}|${spec.pattern}`, spec);
       }
     }
     for (const [key, watch] of this.watches) {
@@ -48,11 +85,12 @@ export class CompareWatcher implements vscode.Disposable {
         this.watches.delete(key);
       }
     }
-    for (const [key, root] of wanted) {
+    for (const [key, spec] of wanted) {
       if (!this.watches.has(key)) {
-        this.watches.set(key, { root, disposable: this.watch(root) });
+        this.watches.set(key, { spec, disposable: this.watch(spec) });
       }
     }
+    this.log.trace(`Compare watchers: ${this.watches.size} active`);
   }
 
   /**
@@ -70,25 +108,28 @@ export class CompareWatcher implements vscode.Disposable {
   }
 
   /**
-   * Creates a recursive watcher on a repo folder.
-   * @param root Absolute repo folder.
+   * Creates one file system watcher.
+   * @param spec Folder and glob to watch.
    */
-  private watch(root: string): vscode.Disposable {
-    const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(root), '**/*'));
-    const handle = (uri: vscode.Uri): void => this.handleEvent(root, uri);
+  private watch(spec: WatchSpec): vscode.Disposable {
+    const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(spec.base), spec.pattern));
+    const handle = guard(this.log, 'compare.watcherEvent', (uri: vscode.Uri) => this.handleEvent(spec.repoRoot, uri));
     return vscode.Disposable.from(watcher, watcher.onDidCreate(handle), watcher.onDidChange(handle), watcher.onDidDelete(handle));
   }
 
   /**
    * Queues a refresh for every paired workflow whose file set contains the changed path.
-   * @param root Repo folder the event came from.
+   * @param root Repo folder the event belongs to.
    * @param uri Changed file.
    */
   private handleEvent(root: string, uri: vscode.Uri): void {
+    this.eventsReceived++;
+    this.eventsSinceFlush++;
     const relPath = toRelativePath(root, uri.fsPath);
     if (relPath === undefined) {
       return;
     }
+    this.restartWatchesAt(uri.fsPath);
     const rootKey = pathKey(root);
     for (const { workflow, pair } of this.model.pairedWorkflows()) {
       const inPair = pathKey(pair.left.path) === rootKey || pathKey(pair.right.path) === rootKey;
@@ -97,7 +138,22 @@ export class CompareWatcher implements vscode.Disposable {
       }
     }
     if (this.pending.size > 0 && !this.timer) {
-      this.timer = setTimeout(() => this.flush(), REFRESH_DEBOUNCE_MS);
+      this.timer = setTimeout(guard(this.log, 'compare.watcherFlush', () => this.flush()), REFRESH_DEBOUNCE_MS);
+    }
+  }
+
+  /**
+   * Recreates the watchers anchored at a folder that was just created or deleted, so a watcher
+   * started before its folder existed attaches to the new folder.
+   * @param folder Absolute path from a file event.
+   */
+  private restartWatchesAt(folder: string): void {
+    const folderKey = pathKey(folder);
+    for (const [key, watch] of this.watches) {
+      if (pathKey(watch.spec.base) === folderKey) {
+        watch.disposable.dispose();
+        this.watches.set(key, { spec: watch.spec, disposable: this.watch(watch.spec) });
+      }
     }
   }
 
@@ -107,8 +163,12 @@ export class CompareWatcher implements vscode.Disposable {
   private flush(): void {
     this.timer = undefined;
     const workflowIds = [...this.pending];
+    const events = this.eventsSinceFlush;
     this.pending.clear();
-    this.model.invalidate(workflowIds);
+    this.eventsSinceFlush = 0;
+    this.refreshes++;
+    this.log.trace(`Compare refresh of ${workflowIds.join(', ')} after ${events} file event(s)`);
+    this.operations.measure('compare.watcherFlush', () => this.model.invalidate(workflowIds));
   }
 }
 

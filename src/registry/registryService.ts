@@ -5,6 +5,8 @@
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
+import { guard } from '../diagnostics/guard';
+import type { OperationTimer } from '../diagnostics/timing';
 import type { RegistryLoadResult, RegistryStore } from './store';
 import { emptyRegistry, type Registry, type RepoEntry, type WorkflowEntry } from './types';
 
@@ -24,10 +26,12 @@ export class RegistryService implements vscode.Disposable {
   /**
    * @param store File-backed storage.
    * @param log Output channel for registry problems.
+   * @param timer Operation timer for reloads.
    */
   constructor(
     private readonly store: RegistryStore,
-    private readonly log: vscode.LogOutputChannel
+    private readonly log: vscode.LogOutputChannel,
+    private readonly timer: OperationTimer
   ) {}
 
   /** Absolute path of the registry file. */
@@ -54,7 +58,7 @@ export class RegistryService implements vscode.Disposable {
     const watcher = vscode.workspace.createFileSystemWatcher(
       new vscode.RelativePattern(vscode.Uri.file(folder), path.basename(this.store.filePath))
     );
-    const schedule = (): void => this.scheduleReload();
+    const schedule = guard(this.log, 'registry.watch', () => this.scheduleReload());
     this.disposables.push(watcher, watcher.onDidChange(schedule), watcher.onDidCreate(schedule), watcher.onDidDelete(schedule));
     await this.reload();
   }
@@ -63,7 +67,7 @@ export class RegistryService implements vscode.Disposable {
    * Reloads the registry from disk and notifies listeners.
    */
   async reload(): Promise<void> {
-    this.state = await this.store.load();
+    this.state = await this.timer.measure('registry.reload', () => this.store.load());
     if (this.state.errors.length > 0) {
       this.log.warn(`Registry problems in ${this.store.filePath}:\n  ${this.state.errors.join('\n  ')}`);
     }

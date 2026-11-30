@@ -50,12 +50,21 @@ export function createFileSetMatcher(include: readonly string[], exclude: readon
  * @param include Include patterns.
  */
 export function computeWalkRoots(include: readonly string[]): WalkRoot[] {
-  const unique = new Map<string, WalkRoot>();
-  for (const pattern of include) {
+  return mergeWalkRoots(include.map((pattern): WalkRoot => {
     const info = picomatch.scan(pattern, MATCH_OPTIONS);
-    const root: WalkRoot = info.isGlob
+    return info.isGlob
       ? { path: trimSlashes(info.base), isFile: false }
       : { path: trimSlashes(pattern), isFile: true };
+  }));
+}
+
+/**
+ * Removes duplicate roots and roots inside a folder root, and sorts the rest.
+ * @param input Walk roots, possibly from several file sets.
+ */
+export function mergeWalkRoots(input: readonly WalkRoot[]): WalkRoot[] {
+  const unique = new Map<string, WalkRoot>();
+  for (const root of input) {
     unique.set(`${root.isFile ? 'f' : 'd'}:${root.path}`, root);
   }
   const roots = [...unique.values()];

@@ -25,13 +25,14 @@ Async is a Cursor and VS Code extension that runs in the editor's extension host
 | Migration | `src/migrate/` | Preview tree and commands only (`migrateTree.ts`, `migrateController.ts`) | Planning, git checks, guarded apply |
 | Shared file utilities | `src/fsutil/` | None | Atomic writes, error helpers |
 | Shared UI helpers | `src/ui/` | Yes | Command registration with error reporting, confirmation options, workflow picker |
+| Diagnostics | `src/diagnostics/` | Service only (`diagnosticsService.ts`) | Guarded callbacks, operation timing, stall monitor, diagnostics report |
 | Activation | `src/extension.ts`, `src/api.ts`, `src/constants.ts` | Yes | Wiring, identifiers, the test-facing API |
 
 ### Dependency direction
 
-- `fsutil` depends on nothing in Async. `fileset` depends only on `fsutil`. `registry` depends on `fsutil` and `fileset` path helpers.
-- `ui` depends on `registry` and `fsutil`. `compare` and `migrate` depend on `registry`, `fileset`, `fsutil`, and `ui`. `migrate` may reuse the empty-document and diff helpers from `compare`; `compare` never imports `migrate`.
-- Modules that do not import `vscode` stay free of it so Vitest can test them directly: `fsutil/*`, `fileset/*`, `registry/{types,paths,validate,mutate,store}.ts`, and `migrate/{planner,gitStatus,apply}.ts`.
+- `fsutil` depends on nothing in Async. `diagnostics` (except `diagnosticsService.ts`) depends on nothing in Async. `fileset` depends only on `fsutil`. `registry` depends on `fsutil`, `fileset` path helpers, and `diagnostics`.
+- `ui` depends on `registry` and `fsutil`. `compare` and `migrate` depend on `registry`, `fileset`, `fsutil`, `ui`, and `diagnostics`. `migrate` may reuse the empty-document and diff helpers from `compare`; `compare` never imports `migrate`. `diagnosticsService.ts` reads state from `registry` and `compare` and is wired up only in `extension.ts`.
+- Modules that do not import `vscode` stay free of it so Vitest can test them directly: `fsutil/*`, `fileset/*`, `diagnostics/{logger,guard,timing,stallMonitor,report}.ts`, `compare/watchSpecs.ts`, `registry/{types,paths,validate,mutate,store}.ts`, and `migrate/{planner,gitStatus,apply}.ts`.
 
 ## Shared contracts
 
@@ -74,6 +75,10 @@ Every file Async writes, including the registry, goes to a sibling temporary fil
 
 Command failures surface as an editor error message and are logged to the "Async" output channel. Registry problems appear as error items in the Compare view. Batch operations such as migration never stop at the first failed file; they report each file as written, deleted, skipped, or failed.
 
+Callbacks that the editor or a timer invokes outside a command (file watcher events, debounced refreshes, checkbox and registry change listeners) are wrapped with `guard` from `src/diagnostics/guard.ts`. A failure is logged to the "Async" channel as `<operation> failed: <stack>` and swallowed, so it never reaches the extension host as an unattributed exception.
+
+Long-running operations (registry reload, compare snapshot, migration plan and apply, git status) run through the shared `OperationTimer` (`src/diagnostics/timing.ts`). Each duration is logged at Trace level; an operation over 1000 ms is logged as a warning at every level. The "Async" log level, set with **Developer: Set Log Level**, is the only diagnostics switch: at Trace or Debug the event-loop stall monitor runs, and at Info and above it is off. See the [diagnostics blueprint](blueprints/diagnostics.md).
+
 ## Cross-cutting flows
 
 1. **Compare:** the registry provides a workflow; the file-set component snapshots two repos; Compare shows the non-identical entries and opens the editor diff.
@@ -82,8 +87,8 @@ Command failures surface as an editor error message and are logged to the "Async
 
 ## Verification boundaries
 
-- **Unit tests** (`test/unit/`, Vitest) cover every module that does not import `vscode`: validation, paths, store, matching, walking, hashing, pair status, planning, git status parsing, and guarded apply.
-- **Integration tests** (`test/integration/`, Mocha inside `@vscode/test-electron`) cover the commands end to end on temporary git repos: registry open and add commands, pair selection, diff opening, copy, delete, swap, migration preview, apply, and the hash guard.
+- **Unit tests** (`test/unit/`, Vitest) cover every module that does not import `vscode`: validation, paths, store, matching, walking, hashing, pair status, planning, git status parsing, guarded apply, guarded callbacks, operation timing, stall detection, the diagnostics report, and watch specs.
+- **Integration tests** (`test/integration/`, Mocha inside `@vscode/test-electron`) cover the commands end to end on temporary git repos: registry open and add commands, pair selection, diff opening, copy, delete, swap, watcher refresh, migration preview, apply, the hash guard, and the diagnostics command.
 - **CI** (`.github/workflows/ci.yml`) is the only build authority. It runs lint, type-check, unit tests, the bundle, integration tests, and VSIX packaging on Windows.
 
 ## Blueprints

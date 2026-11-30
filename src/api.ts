@@ -3,6 +3,7 @@
  * the tree views otherwise only display.
  */
 import type { FileNode } from './compare/compareTree';
+import type { DiagnosticsReport } from './diagnostics/report';
 import type { MigrationPlan } from './migrate/planner';
 
 /** Read access to Async state. */
@@ -22,4 +23,8 @@ export interface AsyncHarnessApi {
    * Returns the migration plan the Migration view shows, if any.
    */
   getMigrationPlan(): MigrationPlan | undefined;
+  /**
+   * Returns the diagnostics report that "Async: Show Diagnostics" writes, without logging it.
+   */
+  getDiagnostics(): DiagnosticsReport;
 }

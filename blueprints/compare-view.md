@@ -26,7 +26,7 @@ Workflow items use the context value `asyncWorkflow` or `asyncWorkflow.paired`; 
 
 ### File set membership
 
-The tree hides identical files. The watcher refreshes a workflow only when a changed path is inside its file set, debounced by 300 ms.
+The tree hides identical files. The watcher refreshes a workflow only when a changed path is inside its file set, or is a folder that contains one of its walk roots, debounced by 300 ms. It watches only the file sets' walk roots, never a whole repo unless a pattern starts at the repo folder. The exact watcher layout is owned by the [diagnostics](diagnostics.md) blueprint.
 
 ### Atomic writes
 
@@ -34,7 +34,7 @@ Copying a whole file uses `writeFileAtomic`. Deleting a file moves it to the tra
 
 ### Error visibility
 
-Overwrites and deletions ask for modal confirmation. Programmatic callers can pass `{ confirm: false }` as the second argument. A snapshot failure, such as a missing repo folder, shows as an error item under the workflow.
+Overwrites and deletions ask for modal confirmation. Programmatic callers can pass `{ confirm: false }` as the second argument. A snapshot failure, such as a missing repo folder, shows as an error item under the workflow. Each comparison is timed as `compare.snapshot <workflow>`. Watcher events, the debounced flush, and pair-change syncing are guarded as `compare.watcherEvent`, `compare.watcherFlush`, and `compare.watcherSync`.
 
 ### Pair selection
 
@@ -53,6 +53,7 @@ Each workflow keeps its own pair for the session. The picker lists the master la
 ### Impact checks
 
 - [migration](migration.md) — when `emptyDocument.ts` or `diff.ts` change, because migration reuses them.
+- [diagnostics](diagnostics.md) — when the watcher or its refresh rules change.
 
 ## Relevant implementation and tests
 
@@ -60,6 +61,7 @@ Each workflow keeps its own pair for the session. The picker lists the master la
 - `src/compare/compareTree.ts` — tree nodes and provider
 - `src/compare/compareCommands.ts` — pair picker, swap, diff, copy, delete, refresh
 - `src/compare/compareWatcher.ts` — file watchers and debounced refresh
+- `src/compare/watchSpecs.ts` — which folders and globs are watched
 - `src/compare/emptyDocument.ts` — empty-document content provider
 - `src/compare/diff.ts` — diff opening shared with migration
 - `test/integration/compare.test.ts`

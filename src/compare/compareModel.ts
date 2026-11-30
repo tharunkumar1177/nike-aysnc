@@ -3,6 +3,7 @@
  * comparisons. Nothing here is persisted.
  */
 import * as vscode from 'vscode';
+import type { OperationTimer } from '../diagnostics/timing';
 import { errorMessage } from '../fsutil/atomicWrite';
 import { createFileSetMatcher, type FileSetMatcher } from '../fileset/match';
 import { snapshotFileSet } from '../fileset/snapshot';
@@ -43,8 +44,12 @@ export class CompareModel implements vscode.Disposable {
 
   /**
    * @param registry Registry state.
+   * @param timer Operation timer for comparisons.
    */
-  constructor(private readonly registry: RegistryService) {
+  constructor(
+    private readonly registry: RegistryService,
+    private readonly timer: OperationTimer
+  ) {
     this.disposables = [
       this.changeEmitter,
       this.pairsEmitter,
@@ -178,10 +183,9 @@ export class CompareModel implements vscode.Disposable {
   private async compute(workflow: WorkflowEntry, pair: ResolvedPair): Promise<PairResult> {
     try {
       const matcher = this.matcherFor(workflow);
-      const [left, right] = await Promise.all([
-        snapshotFileSet(pair.left.path, matcher),
-        snapshotFileSet(pair.right.path, matcher)
-      ]);
+      const [left, right] = await this.timer.measure(`compare.snapshot ${workflow.id}`, () =>
+        Promise.all([snapshotFileSet(pair.left.path, matcher), snapshotFileSet(pair.right.path, matcher)])
+      );
       return { kind: 'ok', pair, entries: comparePair(left, right).filter((entry) => entry.state !== 'identical') };
     } catch (error) {
       return { kind: 'error', message: errorMessage(error) };

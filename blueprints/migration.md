@@ -34,7 +34,7 @@ Creates and updates use `writeFileAtomic`. Deletions remove only the file; empty
 
 ### Error visibility
 
-A target that cannot be scanned shows an error in the preview and gets no changes. Apply processes every ticked change, records each as written, deleted, skipped, or failed, writes the summary to the output channel, and shows a notification.
+A target that cannot be scanned shows an error in the preview and gets no changes. Apply processes every ticked change, records each as written, deleted, skipped, or failed, writes the summary to the output channel, and shows a notification. Planning is timed as `migrate.plan <workflow>`, each target's apply as `migrate.apply <repo>`, and each git check as `git.status <repo>`. The checkbox and registry-change listeners are guarded as `migrate.checkboxes` and `migrate.registryChange`.
 
 ### Defaults and git check
 

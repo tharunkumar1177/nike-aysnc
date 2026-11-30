@@ -5,6 +5,8 @@
 import * as vscode from 'vscode';
 import { openFileDiff } from '../compare/diff';
 import { COMMANDS, VIEWS } from '../constants';
+import { guard } from '../diagnostics/guard';
+import type { OperationTimer } from '../diagnostics/timing';
 import { createFileSetMatcher } from '../fileset/match';
 import type { RegistryService } from '../registry/registryService';
 import { registerSafeCommand, shouldConfirm } from '../ui/command';
@@ -37,17 +39,19 @@ export class MigrationController implements vscode.Disposable {
   /**
    * @param registry Registry state.
    * @param log Output channel for summaries.
+   * @param timer Operation timer for planning, git checks, and applying.
    */
   constructor(
     private readonly registry: RegistryService,
-    private readonly log: vscode.LogOutputChannel
+    private readonly log: vscode.LogOutputChannel,
+    private readonly timer: OperationTimer
   ) {
     this.view = vscode.window.createTreeView(VIEWS.migrate, { treeDataProvider: this.tree, showCollapseAll: true });
     this.disposables = [
       this.tree,
       this.view,
-      this.view.onDidChangeCheckboxState((event) => this.handleCheckboxes(event)),
-      registry.onDidChange(() => this.handleRegistryChange()),
+      this.view.onDidChangeCheckboxState(guard(log, 'migrate.checkboxes', (event) => this.handleCheckboxes(event))),
+      registry.onDidChange(guard(log, 'migrate.registryChange', () => this.handleRegistryChange())),
       registerSafeCommand(COMMANDS.migratePlan, log, (arg?: unknown) => this.plan(arg)),
       registerSafeCommand(COMMANDS.migrateApply, log, (options?: unknown) => this.apply(options)),
       registerSafeCommand(COMMANDS.migrateClear, log, () => this.clear()),
@@ -71,7 +75,9 @@ export class MigrationController implements vscode.Disposable {
     }
     const plan = await vscode.window.withProgress(
       { location: { viewId: VIEWS.migrate }, title: 'Planning migration' },
-      () => buildMigrationPlan(workflow, this.registry.membersOf(workflow))
+      () => this.timer.measure(`migrate.plan ${workflow.id}`, () =>
+        buildMigrationPlan(workflow, this.registry.membersOf(workflow), undefined, this.timer)
+      )
     );
     this.tree.setPlan(plan);
     this.view.message = `${workflow.label}: from ${plan.master.label} to ${plan.targets.length} repo(s)`;
@@ -99,7 +105,9 @@ export class MigrationController implements vscode.Disposable {
 
     const results: TargetSummary[] = [];
     for (const target of targets) {
-      const outcome = await applyChanges(plan.master.path, target.repo.path, target.changes);
+      const outcome = await this.timer.measure(`migrate.apply ${target.repo.id}`, () =>
+        applyChanges(plan.master.path, target.repo.path, target.changes)
+      );
       results.push({ repoId: target.repo.id, label: target.repo.label, outcome });
     }
     const summary: MigrationSummary = { workflowId: plan.workflow.id, masterId: plan.master.id, targets: results };
@@ -154,7 +162,9 @@ export class MigrationController implements vscode.Disposable {
    */
   private async confirmGitRisk(plan: MigrationPlan, targets: readonly TargetPlan[]): Promise<boolean> {
     const matcher = createFileSetMatcher(plan.workflow.include, plan.workflow.exclude);
-    const checks = await Promise.all(targets.map((target) => checkUncommitted(target.repo.path, matcher)));
+    const checks = await Promise.all(
+      targets.map((target) => this.timer.measure(`git.status ${target.repo.id}`, () => checkUncommitted(target.repo.path, matcher)))
+    );
     const risks = targets
       .map((target, index) => describeGitRisk(target, checks[index]))
       .filter((line): line is string => line !== undefined);

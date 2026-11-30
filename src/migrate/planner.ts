@@ -2,6 +2,7 @@
  * Plans a migration: for each repo in a workflow other than the master, the files to create,
  * update, or delete so its file set matches the master's.
  */
+import type { OperationTimer } from '../diagnostics/timing';
 import { createFileSetMatcher } from '../fileset/match';
 import { snapshotFileSet, type FileSnapshot } from '../fileset/snapshot';
 import { comparePair } from '../fileset/status';
@@ -67,12 +68,14 @@ export function planChanges(master: FileSnapshot, target: FileSnapshot): Planned
  * @param workflow Workflow to migrate.
  * @param members Registered member repos of the workflow, including the master.
  * @param git Git runner.
+ * @param timer Operation timer for the git checks; omitted in unit tests.
  * @throws Error when the master is missing or cannot be scanned.
  */
 export async function buildMigrationPlan(
   workflow: WorkflowEntry,
   members: readonly RepoEntry[],
-  git: GitRunner = runGit
+  git: GitRunner = runGit,
+  timer?: OperationTimer
 ): Promise<MigrationPlan> {
   const master = members.find((repo) => repo.id === workflow.master);
   if (!master) {
@@ -85,9 +88,10 @@ export async function buildMigrationPlan(
       .filter((repo) => repo.id !== master.id)
       .map(async (repo): Promise<TargetPlan> => {
         try {
+          const check = (): Promise<GitCheck> => checkUncommitted(repo.path, matcher, git);
           const [snapshot, gitCheck] = await Promise.all([
             snapshotFileSet(repo.path, matcher),
-            checkUncommitted(repo.path, matcher, git)
+            timer ? timer.measure(`git.status ${repo.id}`, check) : check()
           ]);
           return { repo, changes: planChanges(masterSnapshot, snapshot), git: gitCheck };
         } catch (error) {

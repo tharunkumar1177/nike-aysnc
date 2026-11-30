@@ -139,6 +139,12 @@
         "command": "async-harness.migrate.openChange",
         "title": "Open Change Diff",
         "category": "Async"
+      },
+      {
+        "command": "async-harness.diagnostics.show",
+        "title": "Show Diagnostics",
+        "category": "Async",
+        "icon": "$(pulse)"
       }
     ],
     "menus": {
@@ -193,6 +199,11 @@
           "command": "async-harness.openRegistry",
           "when": "view == async-harness.compare",
           "group": "registry@3"
+        },
+        {
+          "command": "async-harness.diagnostics.show",
+          "when": "view == async-harness.compare",
+          "group": "registry@4"
         },
         {
           "command": "async-harness.migrate.plan",
