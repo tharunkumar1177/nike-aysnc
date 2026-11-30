@@ -7,9 +7,9 @@ When the IDE becomes slow, freezes, or crashes while Async is installed, Async's
 
 ## Current verified status
 
-**Status:** Planned
+**Status:** Implemented
 
-Unit tests are `test/unit/diagnostics.test.ts`; the integration test is `test/integration/diagnostics.test.ts`. Neither has passed CI yet.
+Verified in CI by `test/unit/diagnostics.test.ts` and `test/integration/diagnostics.test.ts` in VS Code stable on Windows, with the existing watcher refresh test in `test/integration/compare.test.ts` passing on the narrowed watchers. Cursor itself is not tested.
 
 ## Architecture dependencies
 
@@ -71,12 +71,12 @@ None
 
 ## Acceptance or verification criteria
 
-- [ ] A throwing or rejecting guarded callback is logged with its label and does not propagate.
-- [ ] Timed operations record durations, failures, a bounded history, and running operations; slow ones log a warning.
-- [ ] A forced event-loop block is reported with the operation that was running; a quiet loop and a disabled monitor report nothing.
-- [ ] The Compare watcher watches `.cursor` and `AGENTS.md` roots and never the whole repo for those patterns.
-- [ ] A file-set root folder created after pairing refreshes the comparison, and files added inside it refresh it again.
-- [ ] The diagnostics command returns a report listing the registry, the watchers, and timed operations.
+- [x] A throwing or rejecting guarded callback is logged with its label and does not propagate.
+- [x] Timed operations record durations, failures, a bounded history, and running operations; slow ones log a warning.
+- [x] A forced event-loop block is reported with the operation that was running; a quiet loop and a disabled monitor report nothing.
+- [x] The Compare watcher watches `.cursor` and `AGENTS.md` roots and never the whole repo for those patterns.
+- [x] A file-set root folder created after pairing refreshes the comparison, and files added inside it refresh it again.
+- [x] The diagnostics command returns a report listing the registry, the watchers, and timed operations.
 
 ## Remaining gaps and unknowns
 
